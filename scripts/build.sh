@@ -4,6 +4,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 python=${PYTHON:-python3}
+umask 022
 "$python" scripts/inputs.py
 version=$("$python" scripts/inputs.py version)
 archived="aosstudio-agp-$version-maven"
@@ -11,10 +12,12 @@ inputs="$root/out/inputs"
 work=$(mktemp -d "$root/out/build.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export LC_ALL=C TZ=UTC TMPDIR="$work/tmp"
+SOURCE_DATE_EPOCH=$("$python" scripts/inputs.py source-epoch)
+export SOURCE_DATE_EPOCH
 unset JDK_JAVA_OPTIONS JAVA_TOOL_OPTIONS _JAVA_OPTIONS CLASSPATH
 package="$work/$archived"
 mkdir -p "$work/jdk" "$TMPDIR" "$package/maven" out/dist
-tar -xzf "$inputs/tools/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz" -C "$work/jdk"
+tar -xzf "$inputs/tools/$JDK_ASSET" -C "$work/jdk"
 unzip -q "$inputs/tools/gradle-9.6.0-bin.zip" -d "$work"
 gradle="$work/gradle-9.6.0"
 jdk="$work/jdk"
@@ -54,6 +57,6 @@ done
 "$python" "$root/scripts/package_agp.py" markers "$package/maven"
 install -m 0644 "$root/LICENSE" "$package/LICENSE"
 install -m 0644 "$root/locks/inputs.json" "$package/inputs.json"
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@1794787200 \
-  -czf "$work/$archived.tar.gz" -C "$work" "$archived"
+tar --create --format=gnu --sort=name --owner=0 --group=0 --numeric-owner \
+  --mtime="@$SOURCE_DATE_EPOCH" -C "$work" "$archived" | gzip -n > "$work/$archived.tar.gz"
 mv -- "$work/$archived.tar.gz" "$root/out/dist/"

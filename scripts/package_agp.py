@@ -1,6 +1,7 @@
 """Assemble the Maven modules from compiled classes and pinned resources."""
 
 import argparse
+from datetime import UTC, datetime
 import json
 from pathlib import Path
 import shutil
@@ -12,6 +13,7 @@ from inputs import INPUTS, digest, lock
 MODULES = ("builder", "gradle")
 R8 = INPUTS / "tools/aosstudio-r8-9.5.29-agp.jar"
 DATABASE = "resources/api_database.ser"
+SOURCE_DATE = datetime.fromtimestamp(lock()["source_epoch"], UTC)
 
 
 def module_path(module: str) -> Path:
@@ -19,7 +21,17 @@ def module_path(module: str) -> Path:
 
 
 def zip_entry(target: ZipFile, name: str, data: bytes) -> None:
-    info = ZipInfo(name, (2026, 11, 16, 0, 0, 0))
+    info = ZipInfo(
+        name,
+        (
+            SOURCE_DATE.year,
+            SOURCE_DATE.month,
+            SOURCE_DATE.day,
+            SOURCE_DATE.hour,
+            SOURCE_DATE.minute,
+            SOURCE_DATE.second,
+        ),
+    )
     info.create_system = 3
     info.external_attr = 0o100644 << 16
     target.writestr(info, data, compress_type=ZIP_DEFLATED)

@@ -1,14 +1,15 @@
 {
   "version": "9.5.2",
+  "source_epoch": 1794787200,
   "files": {
-    "tools/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz": {
-      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz",
-      "sha256": "38ea3237e496258a103aa482a7733a08bef94572473625d47a2f5a9854948840",
+    "tools/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
+      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+      "sha256": "2fdcd9dbbba6c80dfd9a96422ce6efefa6b84d2dfb04ff01e59e072872afe9d5",
       "license": "GPL-2.0-only WITH Classpath-exception-2.0",
       "role": "tool"
     },
     "tools/aosstudio-r8-9.5.29-agp.jar": {
-      "url": "https://github.com/aosstudio/r8/releases/download/latest/aosstudio-r8-9.5.29-agp.jar",
+      "url": "https://github.com/aosstudio/r8/releases/download/latest/aosstudio-r8-nightly-9.5.29-agp.jar",
       "sha256": "03608b142ec38201c1f707ce99a65f80e0c529013d4b2381b6d5e393ceb69114",
       "license": "BSD-3-Clause and bundled upstream notices",
       "role": "tool"

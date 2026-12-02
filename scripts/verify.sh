@@ -13,7 +13,7 @@ export JAVA_HOME="$work/jdk" GRADLE_USER_HOME="$work/gradle-user" ANDROID_USER_H
 export PATH="$JAVA_HOME/bin:$PATH"
 unset JDK_JAVA_OPTIONS JAVA_TOOL_OPTIONS _JAVA_OPTIONS CLASSPATH ANDROID_SDK_ROOT
 mkdir -p "$JAVA_HOME" "$TMPDIR" "$GRADLE_USER_HOME" "$ANDROID_USER_HOME" "$work/empty-sdk"
-tar -xzf "$inputs/tools/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz" -C "$JAVA_HOME"
+tar -xzf "$inputs/tools/$JDK_ASSET" -C "$JAVA_HOME"
 unzip -q "$inputs/tools/gradle-9.6.0-bin.zip" -d "$work"
 archive="aosstudio-agp-$version-maven"
 tar -xzf "out/dist/$archive.tar.gz" -C "$work"
