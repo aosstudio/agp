@@ -56,7 +56,6 @@ done
 
 "$python" "$root/scripts/package_agp.py" markers "$package/maven"
 install -m 0644 "$root/LICENSE" "$package/LICENSE"
-install -m 0644 "$root/locks/inputs.json" "$package/inputs.json"
 tar --create --format=gnu --sort=name --owner=0 --group=0 --numeric-owner \
   --mtime="@$SOURCE_DATE_EPOCH" -C "$work" "$archived" | gzip -n > "$work/$archived.tar.gz"
 mv -- "$work/$archived.tar.gz" "$root/out/dist/"
