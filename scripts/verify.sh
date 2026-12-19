@@ -44,7 +44,14 @@ if [[ -n "${SDK_ROOT:-}" ]]; then
       grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true'
   done
 
-  "${gradle[@]}" "-Pandroid.aapt2FromMavenOverride=$tools/aapt2" -PverifyMinify :java-app:assembleDebug
-  grep -Fx 'sdk.probe.Unused' "$work/project/java-app/build/outputs/mapping/debug/usage.txt"
+  "${gradle[@]}" "-Pandroid.aapt2FromMavenOverride=$tools/aapt2" :java-app:packageRelease
+  outputs="$work/project/java-app/build/outputs"
+  grep -Fx 'sdk.probe.Unused' "$outputs/mapping/release/usage.txt"
+  "$tools/aapt2" dump resources "$outputs/apk/release/java-app-release-unsigned.apk" > "$work/resources.txt"
+  grep -F 'string/app_name' "$work/resources.txt"
+  if grep -Fq 'string/unused_label' "$work/resources.txt"; then
+    printf 'R8 kept an unused string resource\n' >&2
+    exit 1
+  fi
 fi
 printf 'AGP %s package verified\n' "$version"

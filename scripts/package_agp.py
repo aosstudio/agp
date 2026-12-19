@@ -145,16 +145,12 @@ def verify(repository: Path) -> None:
         for name in (
             "com/android/tools/r8/D8.class",
             "com/android/tools/r8/R8.class",
+            "com/android/tools/r8/com/android/resources/ResourceType.class",
+            "r8-version.properties",
             DATABASE,
         ):
             if builder.read(name) != r8.read(name):
                 raise ValueError(f"Published R8 input changed during assembly: {name}")
-        version_metadata = "r8-version.properties"
-        if version_metadata in builder.namelist() and (
-            version_metadata not in r8.namelist()
-            or builder.read(version_metadata) != r8.read(version_metadata)
-        ):
-            raise ValueError("The builder retained upstream R8 build provenance")
     print(f"AGP {version} Maven metadata and embedded R8 verified")
 
 
