@@ -54,7 +54,7 @@ for module in builder gradle; do
   "$python" "$root/scripts/package_agp.py" package "$package/maven" --module "$module" --classes classes
 done
 
-"$python" "$root/scripts/package_agp.py" markers "$package/maven"
+"$python" "$root/scripts/package_agp.py" poms "$package/maven"
 install -m 0644 "$root/LICENSE" "$package/LICENSE"
 tar --create --format=gnu --sort=name --owner=0 --group=0 --numeric-owner \
   --mtime="@$SOURCE_DATE_EPOCH" -C "$work" "$archived" | gzip -n > "$work/$archived.tar.gz"
