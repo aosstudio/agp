@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AOSStudio AGP check</string>
+    <string name="unused_label">Remove this unused label</string>
+</resources>

@@ -93,7 +93,6 @@ def package_module(module: str, classes: Path, repository: Path) -> None:
                     written.add(name)
 
     source = INPUTS / "publication" / relative
-    shutil.copyfile(source / f"{stem}.pom", target / f"{stem}.pom")
     metadata = json.loads((source / f"{stem}.module").read_text())
     checksums = {
         algorithm: digest(jar_path, algorithm)
@@ -110,15 +109,27 @@ def package_module(module: str, classes: Path, repository: Path) -> None:
     (target / f"{stem}.module").write_text(json.dumps(metadata, indent=2) + "\n")
 
 
-def copy_markers(repository: Path) -> None:
-    publication = INPUTS / "publication"
-    for marker in sorted(publication.rglob("*.gradle.plugin-*.pom")):
-        destination = repository / marker.relative_to(publication)
+def publication_poms() -> dict[Path, str]:
+    return {
+        Path(name).relative_to("publication"): entry["sha256"]
+        for name, entry in lock()["files"].items()
+        if name.startswith("publication/") and name.endswith(".pom")
+    }
+
+
+def copy_poms(repository: Path) -> None:
+    for relative in publication_poms():
+        destination = repository / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(marker, destination)
+        shutil.copyfile(INPUTS / "publication" / relative, destination)
 
 
 def verify(repository: Path) -> None:
+    packaged_poms = {
+        path.relative_to(repository): digest(path) for path in repository.rglob("*.pom")
+    }
+    if packaged_poms != publication_poms():
+        raise ValueError("Packaged Maven POMs do not match the input lock")
     version = lock()["version"]
     for module in MODULES:
         path = repository / module_path(module)
@@ -145,28 +156,24 @@ def verify(repository: Path) -> None:
         for name in (
             "com/android/tools/r8/D8.class",
             "com/android/tools/r8/R8.class",
+            "com/android/tools/r8/com/android/resources/ResourceType.class",
+            "r8-version.properties",
             DATABASE,
         ):
             if builder.read(name) != r8.read(name):
                 raise ValueError(f"Published R8 input changed during assembly: {name}")
-        version_metadata = "r8-version.properties"
-        if version_metadata in builder.namelist() and (
-            version_metadata not in r8.namelist()
-            or builder.read(version_metadata) != r8.read(version_metadata)
-        ):
-            raise ValueError("The builder retained upstream R8 build provenance")
     print(f"AGP {version} Maven metadata and embedded R8 verified")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("sources", "package", "markers", "verify"))
+    parser.add_argument("command", choices=("sources", "package", "poms", "verify"))
     parser.add_argument("path", type=Path)
     parser.add_argument("--module", choices=MODULES)
     parser.add_argument("--classes", type=Path)
     args = parser.parse_args()
-    if args.command == "markers":
-        copy_markers(args.path)
+    if args.command == "poms":
+        copy_poms(args.path)
     elif args.command == "verify":
         verify(args.path)
     elif args.command == "sources":

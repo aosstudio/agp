@@ -1,5 +1,5 @@
 plugins {
-    id 'com.android.application' version '9.5.2' apply false
+    id 'com.android.application' version '9.5.3' apply false
 }
 
 subprojects {
@@ -17,9 +17,14 @@ subprojects {
             sourceCompatibility = JavaVersion.VERSION_17
             targetCompatibility = JavaVersion.VERSION_17
         }
+        // The offline shrinker fixture has no lint distribution.
+        lint {
+            checkReleaseBuilds = false
+        }
         buildTypes {
-            debug {
-                minifyEnabled = project.hasProperty('verifyMinify')
+            release {
+                minifyEnabled = true
+                shrinkResources = true
             }
         }
     }
@@ -30,9 +35,9 @@ subprojects {
             def loader = plugin.class.classLoader
             def implementation = Class.forName("com.android.build.gradle.internal.plugins.AppPlugin", false, loader)
             def d8 = Class.forName('com.android.tools.r8.D8', false, loader)
-            assert implementation.protectionDomain.codeSource.location.path.contains('gradle-9.5.2.jar')
-            assert d8.protectionDomain.codeSource.location.path.contains('builder-9.5.2.jar')
-            println('AGP 9.5.2 and its embedded D8 loaded')
+            assert implementation.protectionDomain.codeSource.location.path.contains('gradle-9.5.3.jar')
+            assert d8.protectionDomain.codeSource.location.path.contains('builder-9.5.3.jar')
+            println('AGP 9.5.3 and its embedded D8 loaded')
         }
     }
 }
