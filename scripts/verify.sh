@@ -35,6 +35,7 @@ if [[ -n "${SDK_ROOT:-}" ]]; then
   tools="$ANDROID_HOME/build-tools/36.0.0"
   test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
   test -x "$tools/aapt2"
+  gradle+=(--configuration-cache)
   "${gradle[@]}" :java-app:assembleDebug :kotlin-app:assembleDebug
   for app in java-app kotlin-app; do
     apk="$work/project/$app/build/outputs/apk/debug/$app-debug.apk"
