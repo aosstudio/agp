@@ -33,6 +33,9 @@ for module in builder gradle; do
   mkdir -p "$work/$module"
   cd "$work/$module"
   "$python" "$root/scripts/package_agp.py" sources src --module "$module"
+  if [[ "$module" == gradle ]]; then
+    git -C "$root" apply --no-index --directory="${PWD#"$root"/}/src" patches/sdk-aapt2.patch
+  fi
   mkdir classes
   find src -type f -name '*.kt' | sort > kotlin-sources.txt
   find src -type f -name '*.java' | sort > java-sources.txt

@@ -1,0 +1,103 @@
+Use each module's SDK Build Tools AAPT2 unless the user explicitly overrides it.
+Upstream discussion at https://issuetracker.google.com/issues/227219818
+
+diff --git a/com/android/build/gradle/internal/dsl/SdkComponentsImpl.kt b/com/android/build/gradle/internal/dsl/SdkComponentsImpl.kt
+--- a/com/android/build/gradle/internal/dsl/SdkComponentsImpl.kt
++++ b/com/android/build/gradle/internal/dsl/SdkComponentsImpl.kt
+@@ -71,15 +71,14 @@ constructor(
+   override val aapt2: Provider<Aapt2> by
+     lazy(LazyThreadSafetyMode.NONE) {
+-      providerFactory
+-        .provider { Aapt2FromMaven.create(project) { System.getenv(it.propertyName) } }
+-        .map { aapt2FromMaven ->
+-          DefaultAapt(
+-            executable =
+-              project.objects
+-                .fileProperty()
+-                .fileProvider(providerFactory.provider { File(aapt2FromMaven.aapt2Directory.singleFile, FN_AAPT2) }),
+-            version = providerFactory.provider { aapt2FromMaven.version },
+-          )
++      val override = Aapt2FromMaven.create(project, dslServices.projectOptions::get)
++      if (override != null) {
++        val executable = project.layout.file(providerFactory.provider { File(override.aapt2Directory.singleFile, FN_AAPT2) })
++        providerFactory.provider<Aapt2> { DefaultAapt(executable, providerFactory.provider { override.version }) }
++      } else {
++        dslServices.sdkComponents.map<Aapt2> {
++          val sdk = it.sdkLoader(compileSdkVersion, buildToolsRevision)
++          DefaultAapt(sdk.aapt2ExecutableProvider, sdk.buildToolsRevisionProvider.map { revision -> "build-tools-$revision" })
+         }
++      }
+     }
+ }
+diff --git a/com/android/build/gradle/internal/plugins/BasePlugin.kt b/com/android/build/gradle/internal/plugins/BasePlugin.kt
+--- a/com/android/build/gradle/internal/plugins/BasePlugin.kt
++++ b/com/android/build/gradle/internal/plugins/BasePlugin.kt
+@@ -351,4 +351,5 @@ abstract class BasePlugin<
+     gradle.projectsEvaluated { DeprecationReporterImpl.clean() }
+
++    projectServices.sdkAapt2.set(versionedSdkLoaderService.versionedSdkLoader.flatMap { it.aapt2ExecutableProvider })
+     createAndroidJdkImageConfiguration(project, versionedSdkLoaderService)
+
+diff --git a/com/android/build/gradle/internal/plugins/KotlinMultiplatformAndroidPlugin.kt b/com/android/build/gradle/internal/plugins/KotlinMultiplatformAndroidPlugin.kt
+--- a/com/android/build/gradle/internal/plugins/KotlinMultiplatformAndroidPlugin.kt
++++ b/com/android/build/gradle/internal/plugins/KotlinMultiplatformAndroidPlugin.kt
+@@ -198,4 +198,5 @@ constructor(listenerRegistry: BuildEventsListenerRegistry, private val buildFeat
+     project.extensions.extraProperties.set("kotlin.publishJvmEnvironmentAttribute", "true")
+
++    projectServices.sdkAapt2.set(versionedSdkLoaderService.versionedSdkLoader.flatMap { it.aapt2ExecutableProvider })
+     BasePlugin.createAndroidJdkImageConfiguration(project, versionedSdkLoaderService)
+
+diff --git a/com/android/build/gradle/internal/res/Aapt2FromMaven.kt b/com/android/build/gradle/internal/res/Aapt2FromMaven.kt
+--- a/com/android/build/gradle/internal/res/Aapt2FromMaven.kt
++++ b/com/android/build/gradle/internal/res/Aapt2FromMaven.kt
+@@ -83,5 +83,5 @@ class Aapt2FromMaven(val aapt2Directory: FileCollection, val version: String) {
+      */
+     @JvmStatic
+-    fun create(project: Project, stringOption: (option: StringOption) -> String?): Aapt2FromMaven {
++    fun create(project: Project, stringOption: (option: StringOption) -> String?): Aapt2FromMaven? {
+       // Use custom AAPT2 if it was overridden.
+       val customAapt2: String = stringOption(StringOption.AAPT2_FROM_MAVEN_OVERRIDE) ?: ""
+@@ -106,4 +106,7 @@ class Aapt2FromMaven(val aapt2Directory: FileCollection, val version: String) {
+       }
+
++      // Without an explicit Maven request, use the module's SDK Build Tools.
++      if (overriddenVersion.isEmpty() && stringOption(StringOption.AAPT2_FROM_MAVEN_PLATFORM_OVERRIDE).isNullOrEmpty()) return null
++
+       val version = if (overriddenVersion.any()) overriddenVersion else DefaultAapt2Version.VERSION
+
+diff --git a/com/android/build/gradle/internal/services/ProjectServices.kt b/com/android/build/gradle/internal/services/ProjectServices.kt
+--- a/com/android/build/gradle/internal/services/ProjectServices.kt
++++ b/com/android/build/gradle/internal/services/ProjectServices.kt
+@@ -71,4 +71,6 @@ constructor(
+   val r8FromMaven: R8FromMaven? = null,
+ ) {
++  val sdkAapt2 = objectFactory.fileProperty()
++
+   fun initializeAapt2Input(
+     aapt2Input: Aapt2Input,
+@@ -82,7 +84,12 @@ constructor(
+       aapt2Input.aapt2ThreadPoolBuildService.setDisallowChanges(getBuildService(buildServiceRegistry))
+     }
+-    aapt2Input.binaryDirectory.from(aapt2FromMaven?.aapt2Directory)
++    if (aapt2FromMaven != null) {
++      aapt2Input.binaryDirectory.from(aapt2FromMaven.aapt2Directory)
++      aapt2Input.version.setDisallowChanges(aapt2FromMaven.version)
++    } else {
++      aapt2Input.binaryDirectory.from(sdkAapt2.map { it.asFile.parentFile })
++      aapt2Input.version.setDisallowChanges(sdkAapt2.map { "build-tools-${it.asFile.parentFile.name}" })
++    }
+     aapt2Input.binaryDirectory.disallowChanges()
+-    aapt2Input.version.setDisallowChanges(aapt2FromMaven?.version)
+     aapt2Input.maxWorkerCount.setDisallowChanges(maxWorkerCount)
+     aapt2Input.maxAapt2Daemons.setDisallowChanges(computeMaxAapt2Daemons(projectOptions))
+diff --git a/com/android/build/gradle/internal/tasks/LinkManifestForAssetPackTask.kt b/com/android/build/gradle/internal/tasks/LinkManifestForAssetPackTask.kt
+--- a/com/android/build/gradle/internal/tasks/LinkManifestForAssetPackTask.kt
++++ b/com/android/build/gradle/internal/tasks/LinkManifestForAssetPackTask.kt
+@@ -117,4 +117,7 @@ abstract class LinkManifestForAssetPackTask : NonIncrementalTask() {
+       task.androidJarInput.buildToolsRevision.setDisallowChanges(ToolsRevisionUtils.DEFAULT_BUILD_TOOLS_REVISION)
+       task.androidJarInput.compileSdkVersion.setDisallowChanges("android-${compileSdk}")
++      projectServices.sdkAapt2.set(task.androidJarInput.sdkComponentsBuildService.flatMap {
++        it.sdkLoader(task.androidJarInput.compileSdkVersion, task.androidJarInput.buildToolsRevision).aapt2ExecutableProvider
++      })
+     }
+   }

@@ -35,8 +35,7 @@ if [[ -n "${SDK_ROOT:-}" ]]; then
   tools="$ANDROID_HOME/build-tools/36.0.0"
   test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
   test -x "$tools/aapt2"
-  "${gradle[@]}" "-Pandroid.aapt2FromMavenOverride=$tools/aapt2" \
-    :java-app:assembleDebug :kotlin-app:assembleDebug
+  "${gradle[@]}" :java-app:assembleDebug :kotlin-app:assembleDebug
   for app in java-app kotlin-app; do
     apk="$work/project/$app/build/outputs/apk/debug/$app-debug.apk"
     "$tools/zipalign" -c -P 16 4 "$apk"
@@ -44,7 +43,7 @@ if [[ -n "${SDK_ROOT:-}" ]]; then
       grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true'
   done
 
-  "${gradle[@]}" "-Pandroid.aapt2FromMavenOverride=$tools/aapt2" :java-app:packageRelease
+  "${gradle[@]}" :java-app:packageRelease
   outputs="$work/project/java-app/build/outputs"
   grep -Fx 'sdk.probe.Unused' "$outputs/mapping/release/usage.txt"
   "$tools/aapt2" dump resources "$outputs/apk/release/java-app-release-unsigned.apk" > "$work/resources.txt"
