@@ -12,8 +12,6 @@ inputs="$root/out/inputs"
 work=$(mktemp -d "$root/out/build.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export LC_ALL=C TZ=UTC TMPDIR="$work/tmp"
-SOURCE_DATE_EPOCH=$("$python" scripts/inputs.py source-epoch)
-export SOURCE_DATE_EPOCH
 unset JDK_JAVA_OPTIONS JAVA_TOOL_OPTIONS _JAVA_OPTIONS CLASSPATH
 package="$work/$archived"
 mkdir -p "$work/jdk" "$TMPDIR" "$package/maven" out/dist
@@ -59,8 +57,7 @@ for module in builder gradle; do
   "$python" "$root/scripts/package_agp.py" package "$package/maven" --module "$module" --classes classes
 done
 
-"$python" "$root/scripts/package_agp.py" poms "$package/maven"
 install -m 0644 "$root/LICENSE" "$package/LICENSE"
-tar --create --format=gnu --sort=name --owner=0 --group=0 --numeric-owner \
-  --mtime="@$SOURCE_DATE_EPOCH" -C "$work" "$archived" | gzip -n > "$work/$archived.tar.gz"
-mv -- "$work/$archived.tar.gz" "$root/out/dist/"
+printf 'Pkg.Desc=Android Gradle Plugin\nPkg.Revision=%s\n' "$version" > "$package/source.properties"
+"$python" "$root/scripts/package_agp.py" archive "$package"
+mv -- "$work/$archived.zip" "$root/out/dist/"

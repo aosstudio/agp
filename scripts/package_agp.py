@@ -117,11 +117,16 @@ def publication_poms() -> dict[Path, str]:
     }
 
 
-def copy_poms(repository: Path) -> None:
+def archive_package(package: Path) -> None:
     for relative in publication_poms():
-        destination = repository / relative
+        destination = package / "maven" / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(INPUTS / "publication" / relative, destination)
+    with ZipFile(package.parent / f"{package.name}.zip", "x") as archive:
+        for path in sorted(package.rglob("*")):
+            if path.is_file():
+                name = path.relative_to(package.parent).as_posix()
+                zip_entry(archive, name, path.read_bytes())
 
 
 def verify(repository: Path) -> None:
@@ -167,13 +172,13 @@ def verify(repository: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("sources", "package", "poms", "verify"))
+    parser.add_argument("command", choices=("sources", "package", "archive", "verify"))
     parser.add_argument("path", type=Path)
     parser.add_argument("--module", choices=MODULES)
     parser.add_argument("--classes", type=Path)
     args = parser.parse_args()
-    if args.command == "poms":
-        copy_poms(args.path)
+    if args.command == "archive":
+        archive_package(args.path)
     elif args.command == "verify":
         verify(args.path)
     elif args.command == "sources":

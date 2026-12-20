@@ -16,7 +16,9 @@ mkdir -p "$JAVA_HOME" "$TMPDIR" "$GRADLE_USER_HOME" "$ANDROID_USER_HOME" "$work/
 tar -xzf "$inputs/tools/$JDK_ASSET" -C "$JAVA_HOME"
 unzip -q "$inputs/tools/gradle-9.6.0-bin.zip" -d "$work"
 archive="aosstudio-agp-$version-maven"
-tar -xzf "out/dist/$archive.tar.gz" -C "$work"
+unzip -q "out/dist/$archive.zip" -d "$work"
+grep -Fx "Pkg.Revision=$version" "$work/$archive/source.properties"
+test -s "$work/$archive/LICENSE"
 export AOS_AGP_MAVEN="$work/$archive/maven" AOS_AGP_DEPENDENCIES="$inputs/dependencies"
 "$python" scripts/package_agp.py verify "$AOS_AGP_MAVEN"
 "$JAVA_HOME/bin/java" -cp "$AOS_AGP_MAVEN/com/android/tools/build/builder/$version/builder-$version.jar" \
