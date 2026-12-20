@@ -3,13 +3,13 @@
   "source_epoch": 1795564800,
   "files": {
     "tools/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
-      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+      "url": "https://github.com/aosstudio/jdk/releases/download/v21.0.13.1%2B2-1/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
       "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
       "license": "GPL-2.0-only WITH Classpath-exception-2.0",
       "role": "tool"
     },
     "tools/aosstudio-r8-9.5.29-agp.jar": {
-      "url": "https://github.com/aosstudio/r8/releases/download/latest/aosstudio-r8-9.5.29-agp.jar",
+      "url": "https://github.com/aosstudio/r8/releases/download/v9.5.29-1/aosstudio-r8-9.5.29-agp.jar",
       "sha256": "9962b9e2f54f5cb81c655de0f5c37b0343b9ef53278c69e8e5e112090d077d74",
       "license": "BSD-3-Clause and bundled upstream notices",
       "role": "tool"
