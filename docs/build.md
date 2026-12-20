@@ -17,9 +17,11 @@ make verify
 
 The build compiles Java and Kotlin from the 9.5.3 Maven source archives, using the published generated Java files at their canonical paths. It applies [the AAPT2 patch](../patches/sdk-aapt2.patch) to the extracted Gradle plugin sources. The published implementation archives supply the resource files. The builder incorporates the published AOSStudio R8 9.5.29 JAR entries. The build updates the Gradle Module Metadata digests to describe the rebuilt JARs and retains the upstream notices.
 
-The input lock records November 25, 2026 UTC, the source publication date for AGP 9.5.3. The build uses it for JAR and tar entry timestamps and omits the gzip timestamp. Use the same host dependencies and locked inputs when comparing rebuilds.
+The input lock records November 25, 2026 UTC, the source publication date for AGP 9.5.3. The build uses it for JAR and ZIP entry timestamps. Use the same host dependencies and locked inputs when comparing rebuilds.
 
-The output is `out/dist/aosstudio-agp-9.5.3-maven.tar.gz`. Nightly publishes the archive under its original filename. Its `maven/` directory contains the main and builder modules, POMs, module metadata and plugin marker POMs. Unpack it and configure Gradle's `pluginManagement.repositories` with that Maven directory for the rebuilt modules and their markers. Keep the usual approved upstream repositories for the other dependencies. Projects use the standard `com.android.application` and `com.android.library` plugin IDs with version `9.5.3`. The Maven archive contains JVM artifacts for use with a supported host JDK.
+The output is `out/dist/aosstudio-agp-9.5.3-maven.zip`. All hosts use the same ZIP. SDK Manager installs it as `agp;9.5.3`, with the Maven repository under `agp/9.5.3/maven` in the SDK. The repository contains the plugin and builder modules, POMs, module metadata and plugin markers. Projects keep their standard Android plugin IDs and repositories for other dependencies.
+
+GitHub Actions wraps the ZIP for transfer between jobs. The publish job checks the downloaded ZIP against the SHA-256 recorded by the build job before uploading it to Nightly.
 
 The default verification resolves the plugin through its marker in a clean Gradle environment, checks that Gradle loads the rebuilt modules and checks the embedded R8 classes, source revision metadata and API database. To run the APK verification, provide an installed AOSStudio API 37.0 SDK with Build Tools 36.0.0.
 

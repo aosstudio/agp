@@ -12,7 +12,7 @@ check: check-scripts
 	$(PYTHON) -m json.tool locks/inputs.json >/dev/null
 
 package-name:
-	@printf 'aosstudio-agp-%s-maven.tar.gz\n' "$$($(PYTHON) scripts/inputs.py version)"
+	@printf 'aosstudio-agp-%s-maven.zip\n' "$$($(PYTHON) scripts/inputs.py version)"
 
 fetch:
 	mkdir -p out

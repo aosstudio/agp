@@ -55,9 +55,6 @@ def main() -> None:
     if sys.argv[1:] == ["version"]:
         print(release["version"])
         return
-    if sys.argv[1:] == ["source-epoch"]:
-        print(release["source_epoch"])
-        return
     with ThreadPoolExecutor(max_workers=8) as pool:
         tasks = [
             pool.submit(fetch, name, entry) for name, entry in release["files"].items()

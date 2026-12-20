@@ -19,6 +19,7 @@ jobs:
       packages: write
     outputs:
       asset: ${{ steps.build.outputs.asset }}
+      sha256: ${{ steps.build.outputs.sha256 }}
     steps:
       - name: Install system tools
         run: |
@@ -37,13 +38,16 @@ jobs:
         id: build
         run: |
           make build
-          printf 'asset=%s\n' "$(make --no-print-directory package-name)" >> "$GITHUB_OUTPUT"
+          asset=$(make --no-print-directory package-name)
+          printf 'asset=%s\n' "$asset" >> "$GITHUB_OUTPUT"
+          sha256sum "out/dist/$asset" | awk '{print "sha256=" $1}' >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.build.outputs.asset }}
           path: out/dist/${{ steps.build.outputs.asset }}
-          archive: false
+          # Keep the Maven ZIP intact when download-artifact extracts its wrapper.
+          compression-level: 0
           overwrite: true
           if-no-files-found: error
 
@@ -69,9 +73,10 @@ jobs:
         id: nightly
         env:
           BUILD_ASSET: ${{ needs.linux-x86_64.outputs.asset }}
+          BUILD_SHA256: ${{ needs.linux-x86_64.outputs.sha256 }}
         run: |
           asset="out/dist/$BUILD_ASSET"
-          test -s "$asset"
+          printf '%s  %s\n' "$BUILD_SHA256" "$asset" | sha256sum --check
           printf 'asset=%s\n' "$asset" >> "$GITHUB_OUTPUT"
 
       - name: Publish Nightly release
