@@ -3,8 +3,8 @@
   "source_epoch": 1795564800,
   "files": {
     "tools/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
-      "url": "https://github.com/aosstudio/jdk/releases/download/v21.0.13.1%2B2-1/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
-      "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
+      "url": "https://github.com/aosstudio/jdk/releases/download/v21.0.13.1%2B2-2/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+      "sha256": "205086b46005ac89fd2d815594507295a30462d88debb4f2ce3a292b6e843a8b",
       "license": "GPL-2.0-only WITH Classpath-exception-2.0",
       "role": "tool"
     },
